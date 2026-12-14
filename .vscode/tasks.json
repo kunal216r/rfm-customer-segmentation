@@ -1,0 +1,114 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "RFM: Full pipeline",
+      "detail": "Data -> Python scoring -> SQL parity -> Excel -> charts",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": [
+        "src/run_all.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: Regenerate data + full pipeline",
+      "detail": "Rebuild the synthetic dataset (seed 42), then run everything",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": [
+        "src/run_all.py",
+        "--regenerate"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: Score only (Python)",
+      "detail": "Recompute RFM and refresh the CSV/JSON outputs",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": [
+        "src/rfm.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: SQL parity check",
+      "detail": "Rebuild rfm.db and compare SQL against the Python scores",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": [
+        "src/run_sql.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: Rebuild Excel",
+      "detail": "Rebuild the 7-sheet formatted workbook",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": [
+        "src/build_excel.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: Rebuild charts",
+      "detail": "Re-render the PNG chart pack and dashboard mock",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": [
+        "src/build_charts.py"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: Open workbook",
+      "detail": "Open the generated Excel workbook",
+      "type": "shell",
+      "command": "Start-Process",
+      "args": [
+        "outputs/RFM_Customer_Segmentation.xlsx"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "RFM: Open dashboard preview",
+      "detail": "Open the 16:9 dashboard mock",
+      "type": "shell",
+      "command": "Start-Process",
+      "args": [
+        "outputs/charts/05_dashboard_preview.png"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "snapshot_date": "2026-12-01",
+  "customers": 4000,
+  "orders": 20044,
+  "line_items": 37704,
+  "revenue": 4176811.14,
+  "avg_order_value": 208.38,
+  "avg_orders_per_customer": 5.01,
+  "avg_recency_days": 135.6,
+  "median_recency_days": 86,
+  "champions_customers": 516,
+  "champions_revenue": 1553482.77,
+  "champions_revenue_share": 0.3719,
+  "revenue_at_risk": 1464043.94,
+  "revenue_at_risk_share": 0.3505,
+  "at_risk_customers": 1322,
+  "top_segment_by_revenue": "Champions",
+  "top_segment_revenue_share": 0.3719,
+  "vip_customers": 504,
+  "email_opt_in_share": 0.5677
+}

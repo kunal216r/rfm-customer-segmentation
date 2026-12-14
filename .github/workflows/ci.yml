@@ -1,0 +1,43 @@
+name: pipeline
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run the full pipeline
+        run: python src/run_all.py
+
+      - name: Assert SQL/Python parity
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          v = json.loads(Path("outputs/validation.json").read_text())
+          assert v["status"] == "PASS", v
+          assert v["segment_mismatches"] == 0, v
+          assert v["segment_match_rate"] == 1.0, v
+          assert v["python_customers"] == v["sql_customers"], v
+          assert abs(v["python_revenue"] - v["sql_revenue"]) < 0.01, v
+          print("Parity OK:", v["python_customers"], "customers, zero mismatches")
+          PY
+
+      - name: Upload workbook
+        uses: actions/upload-artifact@v4
+        with:
+          name: rfm-workbook
+          path: outputs/RFM_Customer_Segmentation.xlsx

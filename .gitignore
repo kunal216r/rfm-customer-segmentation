@@ -1,0 +1,21 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Regenerable / QA artefacts
+outputs/rfm.db
+outputs/preview_*.pdf
+outputs/preview_png/
+*.log
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini

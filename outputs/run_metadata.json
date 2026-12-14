@@ -1,0 +1,10 @@
+{
+  "snapshot_date": "2026-12-01",
+  "generated_at_utc": "2026-12-14T06:46:07+00:00",
+  "customers": 4000,
+  "orders": 20044,
+  "revenue": 4176811.14,
+  "python": "3.11.7",
+  "pandas": "3.1.2",
+  "numpy": "2.4.6"
+}

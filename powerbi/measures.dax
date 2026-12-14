@@ -1,0 +1,251 @@
+// ============================================================================
+//  RFM Customer Segmentation - DAX measures
+//  Power BI Desktop > Modelling > New measure > paste one block at a time.
+//
+//  Conventions
+//    * fact_sales is line-grain; order counts use DISTINCTCOUNT(order_id).
+//    * dim_customer carries the RFM snapshot (one row per customer), so
+//      recency / frequency / monetary averages come from dim_customer.
+//    * Segment metrics are snapshot-based: a dim_date slicer filters revenue,
+//      orders and AOV, but not the pre-computed RFM profile. That is deliberate
+//      - recency only makes sense against a fixed snapshot date.
+//
+//  Format strings are given in the comment above each measure.
+// ============================================================================
+
+
+// ----------------------------------------------------------------------------
+// 1. Core volume measures
+// ----------------------------------------------------------------------------
+
+// Format: $#,##0
+Total Revenue = SUM ( fact_sales[revenue] )
+
+// Format: #,##0
+Total Orders = DISTINCTCOUNT ( fact_sales[order_id] )
+
+// Format: #,##0
+Order Lines = COUNTROWS ( fact_sales )
+
+// Format: #,##0
+Active Customers = DISTINCTCOUNT ( fact_sales[customer_id] )
+
+// Format: #,##0
+Customer Base = COUNTROWS ( dim_customer )
+
+// Format: $#,##0.00
+Average Order Value = DIVIDE ( [Total Revenue], [Total Orders] )
+
+// Format: $#,##0.00
+Revenue per Customer = DIVIDE ( [Total Revenue], [Customer Base] )
+
+// Format: 0.00
+Orders per Customer = DIVIDE ( [Total Orders], [Customer Base] )
+
+// Format: 0.0%
+Average Discount = DIVIDE (
+    SUMX ( fact_sales, fact_sales[unit_price] * fact_sales[quantity] * fact_sales[discount_pct] ),
+    SUMX ( fact_sales, fact_sales[unit_price] * fact_sales[quantity] )
+)
+
+
+// ----------------------------------------------------------------------------
+// 2. RFM profile measures (snapshot, from dim_customer)
+// ----------------------------------------------------------------------------
+
+// Format: 0.0
+Average Recency = AVERAGE ( dim_customer[recency_days] )
+
+// Format: 0
+Median Recency = MEDIAN ( dim_customer[recency_days] )
+
+// Format: 0.00
+Average Frequency = AVERAGE ( dim_customer[frequency] )
+
+// Format: $#,##0
+Average Monetary = AVERAGE ( dim_customer[monetary] )
+
+// Format: $#,##0
+Customer Revenue = SUM ( dim_customer[monetary] )
+
+// Format: $#,##0
+Median Monetary = MEDIAN ( dim_customer[monetary] )
+
+// Format: $#,##0
+Revenue at Risk = SUM ( dim_customer[revenue_at_risk] )
+
+// Format: 0.0%
+Revenue at Risk % = DIVIDE ( [Revenue at Risk], [Customer Revenue] )
+
+// Format: #,##0
+Revenue at Risk Customers =
+CALCULATE ( [Customer Base], dim_customer[revenue_at_risk] > 0 )
+
+// Format: #,##0
+VIP Customers = CALCULATE ( [Customer Base], dim_customer[is_vip] = TRUE () )
+
+// Format: 0.0%
+VIP Share = DIVIDE ( [VIP Customers], [Customer Base] )
+
+// Format: 0.0%
+Email Opt-in % = DIVIDE (
+    CALCULATE ( [Customer Base], dim_customer[email_opt_in] = TRUE () ),
+    [Customer Base]
+)
+
+// Format: 0.0%
+Loyalty Member % = DIVIDE (
+    CALCULATE ( [Customer Base], dim_customer[loyalty_member] = TRUE () ),
+    [Customer Base]
+)
+
+
+// ----------------------------------------------------------------------------
+// 3. Mix, index and ranking
+// ----------------------------------------------------------------------------
+
+// Format: 0.0%
+% of Customers = DIVIDE (
+    [Customer Base],
+    CALCULATE ( [Customer Base], ALLSELECTED ( dim_customer ) )
+)
+
+// Format: 0.0%
+% of Revenue = DIVIDE (
+    [Total Revenue],
+    CALCULATE ( [Total Revenue], ALLSELECTED ( dim_segment ) )
+)
+
+// Format: 0.00x
+Value Index = DIVIDE ( [% of Revenue], [% of Customers] )
+
+// Format: #,##0
+Segment Rank by Revenue =
+IF (
+    NOT ISBLANK ( [Total Revenue] ),
+    RANKX ( ALLSELECTED ( dim_segment[segment] ), [Total Revenue],, DESC, DENSE )
+)
+
+// Format: 0
+Segment Priority = SELECTEDVALUE ( dim_segment[priority] )
+
+// Format: 0.0%
+Budget Share = DIVIDE ( SELECTEDVALUE ( dim_segment[budget_share] ), 100 )
+
+// Format: 0.0%
+Expected Lift = SELECTEDVALUE ( dim_segment[expected_lift] )
+
+// Format: $#,##0
+// Mirrors the Excel "Projected lift" column: segment revenue x expected lift.
+Projected Lift = SUMX (
+    dim_customer,
+    dim_customer[monetary] * RELATED ( dim_segment[expected_lift] )
+)
+
+// Format: 0.0%
+Projected Lift % = DIVIDE ( [Projected Lift], [Customer Revenue] )
+
+
+// ----------------------------------------------------------------------------
+// 4. Segment narrative (for cards and tooltips)
+// ----------------------------------------------------------------------------
+
+// Format: Text
+Selected Segment = SELECTEDVALUE ( dim_segment[segment], "All segments" )
+
+// Format: Text
+Selected Objective =
+SELECTEDVALUE ( dim_segment[objective], "Pick a segment to see the objective" )
+
+// Format: Text
+Selected Action =
+SELECTEDVALUE ( dim_segment[recommended_action], "Pick a segment to see the recommended action" )
+
+// Format: Text
+Selected Offer = SELECTEDVALUE ( dim_segment[offer], "-" )
+
+// Format: Text
+Selected Channel = SELECTEDVALUE ( dim_segment[recommended_channel], "-" )
+
+// Format: Text
+Selected Cadence = SELECTEDVALUE ( dim_segment[cadence], "-" )
+
+// Format: Text
+Priority Label =
+SWITCH (
+    SELECTEDVALUE ( dim_segment[priority] ),
+    1, "P1 - protect the relationship",
+    2, "P2 - grow the relationship",
+    3, "P3 - develop the habit",
+    4, "P4 - re-engage",
+    5, "P5 - low-cost recycle",
+    "Select a segment"
+)
+
+// Format: Text
+Snapshot Label = "Snapshot 2026-12-01"
+
+
+// ----------------------------------------------------------------------------
+// 5. Time intelligence (requires dim_date marked as a date table)
+// ----------------------------------------------------------------------------
+
+// Format: $#,##0
+Revenue PM = CALCULATE ( [Total Revenue], DATEADD ( dim_date[Date], -1, MONTH ) )
+
+// Format: 0.0%
+Revenue MoM % = DIVIDE ( [Total Revenue] - [Revenue PM], [Revenue PM] )
+
+// Format: $#,##0
+Revenue LY = CALCULATE ( [Total Revenue], SAMEPERIODLASTYEAR ( dim_date[Date] ) )
+
+// Format: 0.0%
+Revenue YoY % = DIVIDE ( [Total Revenue] - [Revenue LY], [Revenue LY] )
+
+// Format: #,##0
+Orders PM = CALCULATE ( [Total Orders], DATEADD ( dim_date[Date], -1, MONTH ) )
+
+// Format: $#,##0.00
+AOV PM = CALCULATE ( [Average Order Value], DATEADD ( dim_date[Date], -1, MONTH ) )
+
+// Format: $#,##0
+Rolling 90d Revenue = CALCULATE (
+    [Total Revenue],
+    DATESINPERIOD ( dim_date[Date], MAX ( dim_date[Date] ), -90, DAY )
+)
+
+// Format: #,##0
+// Customers whose first purchase falls inside the current date selection.
+New Customers in Period = CALCULATE (
+    [Customer Base],
+    FILTER (
+        dim_customer,
+        dim_customer[first_purchase] >= MIN ( dim_date[Date] )
+            && dim_customer[first_purchase] <= MAX ( dim_date[Date] )
+    )
+)
+
+
+// ----------------------------------------------------------------------------
+// 6. Conditional formatting helpers
+//    Use "Format > Cell elements > Font colour / Background > fx > Field value"
+//    and pick these measures.
+// ----------------------------------------------------------------------------
+
+// Format: Text (hex with #, for field-value colour formatting)
+Segment Colour = SELECTEDVALUE ( dim_segment[color_hex], "#8A94A6" )
+
+// Format: Text (hex with #)
+Risk Colour = IF ( [Revenue at Risk] > 0, "#E4572E", "#0FA3A3" )
+
+// Format: Text (hex with #)
+Heatmap Shade =
+VAR Share = DIVIDE ( [Customer Base], CALCULATE ( [Customer Base], ALLSELECTED ( dim_customer ) ) )
+RETURN
+    SWITCH (
+        TRUE (),
+        Share >= 0.06, "#0F2B46",
+        Share >= 0.04, "#0FA3A3",
+        Share >= 0.02, "#7CC6C6",
+        "#E6F2F2"
+    )
