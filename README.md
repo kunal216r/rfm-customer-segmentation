@@ -1,5 +1,7 @@
 # RFM Customer Segmentation for Targeted Marketing
 
+[![pipeline](https://github.com/kunal216r/rfm-customer-segmentation/actions/workflows/ci.yml/badge.svg)](https://github.com/kunal216r/rfm-customer-segmentation/actions/workflows/ci.yml)
+
 An end-to-end customer segmentation project: synthetic retail transactions are
 scored with **Recency, Frequency and Monetary (RFM)** analysis in Python and SQL,
 then packaged for three audiences:
